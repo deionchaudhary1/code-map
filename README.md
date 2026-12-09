@@ -10,7 +10,7 @@ The screenshot uses the included synthetic demo. It needs no API keys or model. 
 
 ### VS Code extension
 
-Code Map also runs in an editor panel with refresh-on-save, source navigation, and active-file following. File creation, renaming, deletion, and project-configuration changes update the graph. Click a file to open it beside the graph; use the inspector to jump to functions, imports, HTTP calls, and matching route registrations.
+Code Map also runs in an editor panel with debounced unsaved-source refresh, source navigation, and active-file following. File creation, renaming, deletion, and saved project-configuration changes update the graph. Click a file to open it beside the graph; use the inspector to jump to functions, imports, HTTP calls, and matching route registrations.
 
 From this repository root, after installing the root and web dependencies:
 
@@ -23,7 +23,7 @@ Install `extension/code-map-0.1.0.vsix` through VS Code's **Extensions → … �
 
 ![Code Map extension webview with synthetic data](docs/vscode-extension.png)
 
-The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. This version rebuilds the saved graph in a background worker; unsaved-buffer analysis, incremental AST caching, runtime tracing, and AI controls remain outside the extension. The CLI and browser app retain their existing features.
+The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. This version rebuilds the graph in a background worker using in-memory overlays for unsaved, existing source files. Incremental AST caching, runtime tracing, and AI controls remain outside the extension. The CLI and browser app retain their existing features. See [local release checks and benchmark instructions](extension/README.md#local-release-verification).
 
 ### Standalone browser demo
 

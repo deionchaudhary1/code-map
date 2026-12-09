@@ -212,7 +212,7 @@ function Workspace({
 
       {state.error && (
         <div className="notice notice-error" role="alert">
-          <span>{state.error}{graph ? " Showing the last saved snapshot." : ""}</span>
+          <span>{state.error}{graph ? " Showing the last successful snapshot." : ""}</span>
           <button type="button" disabled={state.refreshing} onClick={() => post({ type: "refresh" })}>Retry</button>
         </div>
       )}
@@ -224,8 +224,8 @@ function Workspace({
       )}
       {(state.refreshing || state.dirty) && (
         <div className="notice" role="status">
-          {state.refreshing && <span>{graph ? "Refreshing saved files…" : "Analyzing workspace…"}</span>}
-          {state.dirty && <span>Unsaved changes. The map uses saved files.</span>}
+          {state.refreshing && <span>{graph ? "Refreshing source…" : "Analyzing workspace…"}</span>}
+          {state.dirty && <span>Unsaved source edits are included on refresh.</span>}
         </div>
       )}
 

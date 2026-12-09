@@ -16,6 +16,10 @@ export function affectsGraph(root: string, file: string): boolean {
     (!name.endsWith(".d.ts") && SOURCE_EXTENSIONS.has(path.extname(name)));
 }
 
+export function affectsSource(root: string, file: string): boolean {
+  return affectsGraph(root, file) && SOURCE_EXTENSIONS.has(path.extname(file));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

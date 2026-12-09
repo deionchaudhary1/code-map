@@ -11,6 +11,8 @@
     "web/dist"
   ],
   "scripts": {
+    "check:extension": "node extension/scripts/release-check.mjs",
+    "benchmark:extension": "node extension/scripts/benchmark.mjs",
     "test": "node --import tsx --test tests/*.test.ts",
     "build:extension": "npm run build --prefix extension",
     "test:extension": "npm test --prefix extension",
@@ -23,13 +25,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "adm-zip": "^0.6.0",
+    "adm-zip": "^0.6.1",
     "commander": "^12.1.0",
-    "express": "^4.21.0",
-    "express-rate-limit": "^8.6.0",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.5",
     "ignore": "^6.0.2",
     "open": "^10.1.0",
-    "ts-morph": "^24.0.0"
+    "ts-morph": "^28.0.0"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.8",

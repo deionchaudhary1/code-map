@@ -210,11 +210,11 @@ try {
   await emitState({ activeFileId: 'src/routes.ts', dirty: true });
   await eventually('editor following selects active file', 'document.querySelector("select").value === "src/routes.ts"');
   assert.equal(await evaluate('messages.filter(x => x.type === "open").length'), callsBeforeFollow);
-  assert.match(await evaluate('document.body.innerText'), /Unsaved changes/);
+  assert.match(await evaluate('document.body.innerText'), /Unsaved source edits/);
   await evaluate('document.querySelector("input[type=checkbox]").click()');
   assert.deepEqual(await evaluate('window.settings'), { followEditor: false });
   await emitState({ activeFileId: 'src/data.ts', refreshing: true });
-  await eventually('refreshing status visible', 'document.body.innerText.includes("Refreshing saved files")');
+  await eventually('refreshing status visible', 'document.body.innerText.includes("Refreshing source")');
   assert.equal(await evaluate('document.querySelector("select").value'), 'src/routes.ts');
 
   await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: node.x, y: node.y, deltaX: 0, deltaY: 360 }, session);
@@ -227,7 +227,7 @@ try {
   await eventually('fit changes zoom', `Math.abs(window.graphLabels["main.ts"].zoom - ${zoomed}) > 0.01`);
 
   await emitState({ graph: null, revision: 2, error: 'Synthetic analysis error' });
-  await eventually('error message for retained graph', 'document.body.innerText.includes("Showing the last saved snapshot")');
+  await eventually('error message for retained graph', 'document.body.innerText.includes("Showing the last successful snapshot")');
   assert.equal(await evaluate('document.querySelectorAll("canvas").length'), 1);
   await click('Retry');
   assert.equal((await message('refresh')).type, 'refresh');

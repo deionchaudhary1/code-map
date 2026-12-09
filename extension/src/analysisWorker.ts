@@ -8,8 +8,8 @@ parentPort.on("message", (request: WorkerRequest) => {
   let response: WorkerResponse;
   try {
     const graph = request.type === "analyze"
-      ? buildFileGraph(request.rootDir, { maxFiles: request.maxFiles })
-      : buildSymbolGraph(request.rootDir, request.fileId);
+      ? buildFileGraph(request.rootDir, { maxFiles: request.maxFiles, sourceTexts: request.sourceTexts })
+      : buildSymbolGraph(request.rootDir, request.fileId, { sourceTexts: request.sourceTexts });
     response = { id: request.id, type: "result", graph };
   } catch (error) {
     response = { id: request.id, type: "error", message: error instanceof Error ? error.message : String(error) };

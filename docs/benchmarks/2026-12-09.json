@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "measuredAt": "2026-12-09T19:45:02.224Z",
+  "environment": {
+    "platform": "darwin",
+    "release": "24.6.0",
+    "arch": "arm64",
+    "cpu": "Apple M4 Pro",
+    "logicalCpus": 12,
+    "ramGiB": 24,
+    "node": "v22.19.0"
+  },
+  "revision": "3b07af758bb928e191e42a824f6f6e072233a182",
+  "workerSha256": "5e7d1bad7a9f4e0334668650ac683ce1a0bd1dae22add156f0201ee4517f6da0",
+  "extensionLockSha256": "765f8f53ca9e3e4ff1c3ef4b4d2e60002754f79dacc39d568edb4eb449487cd0",
+  "analyzerVersion": "28.0.0",
+  "methodology": "Each case uses a fresh child process and production worker. First request includes worker/compiler startup; OS file cache is uncontrolled (not a cold-disk measurement). Seven subsequent requests each rebuild the entire graph with one unsaved comment overlay. Timings include worker messages/graph transfer, exclude the 250ms editor debounce, graph rendering and layout. Memory is process-lifetime peak RSS including worker and benchmark driver; it is not incremental analysis memory. Cases run sequentially. Synthetic fixtures form groups of 10 cyclic modules, each with one configured alias import and one function. Real-repository size depends on checkout. No speedup or incremental-cache claim.",
+  "results": [
+    {
+      "name": "synthetic-20",
+      "stats": {
+        "fileCount": 20,
+        "edgeCount": 20,
+        "cycleCount": 2,
+        "skippedFiles": 0,
+        "apiCallCount": 0,
+        "routeCount": 0
+      },
+      "sourceBytes": 2820,
+      "firstRequestMs": 336.858292,
+      "refreshMs": [
+        91.18916700000005,
+        100.54833300000001,
+        75.76679200000001,
+        72.45629199999996,
+        74.35904099999993,
+        77.12462500000004,
+        76.98395799999992
+      ],
+      "medianRefreshMs": 76.98395799999992,
+      "maxRefreshMs": 100.54833300000001,
+      "peakProcessRssMiB": 512.8125
+    },
+    {
+      "name": "synthetic-200",
+      "stats": {
+        "fileCount": 200,
+        "edgeCount": 200,
+        "cycleCount": 20,
+        "skippedFiles": 0,
+        "apiCallCount": 0,
+        "routeCount": 0
+      },
+      "sourceBytes": 28580,
+      "firstRequestMs": 342.63412500000004,
+      "refreshMs": [
+        127.59729199999998,
+        131.28783299999998,
+        108.97945900000002,
+        106.58579199999997,
+        108.96779099999992,
+        117.65441699999997,
+        115.06120800000008
+      ],
+      "medianRefreshMs": 115.06120800000008,
+      "maxRefreshMs": 131.28783299999998,
+      "peakProcessRssMiB": 579.0625
+    },
+    {
+      "name": "synthetic-1000",
+      "stats": {
+        "fileCount": 1000,
+        "edgeCount": 1000,
+        "cycleCount": 100,
+        "skippedFiles": 0,
+        "apiCallCount": 0,
+        "routeCount": 0
+      },
+      "sourceBytes": 143780,
+      "firstRequestMs": 506.14329200000003,
+      "refreshMs": [
+        313.32404199999996,
+        262.18925,
+        252.656291,
+        259.4424160000001,
+        234.1597079999999,
+        232.61629200000016,
+        228.42837499999996
+      ],
+      "medianRefreshMs": 252.656291,
+      "maxRefreshMs": 313.32404199999996,
+      "peakProcessRssMiB": 577.96875
+    },
+    {
+      "name": "code-map",
+      "stats": {
+        "fileCount": 80,
+        "edgeCount": 142,
+        "cycleCount": 1,
+        "skippedFiles": 0,
+        "apiCallCount": 17,
+        "routeCount": 17
+      },
+      "sourceBytes": 342900,
+      "firstRequestMs": 816.481833,
+      "refreshMs": [
+        476.305166,
+        447.89304200000015,
+        490.795292,
+        451.14312500000005,
+        440.32783400000017,
+        425.7062499999997,
+        422.5069160000003
+      ],
+      "medianRefreshMs": 447.89304200000015,
+      "maxRefreshMs": 490.795292,
+      "peakProcessRssMiB": 830.8125
+    }
+  ]
+}

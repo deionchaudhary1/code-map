@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { AnalysisClient } from "./analysisClient.js";
-import { affectsGraph, parseRequest, RefreshQueue, sourcePath } from "./helpers.js";
+import { affectsGraph, affectsSource, parseRequest, RefreshQueue, sourcePath } from "./helpers.js";
 import type { HostMessage, MapState, SourceLocation } from "./protocol.js";
 
 let current: MapController | undefined;
@@ -43,6 +43,8 @@ class MapController implements vscode.Disposable {
   private watcher: vscode.FileSystemWatcher | undefined;
   private disposed = false;
   private generation = 0;
+  private contentVersion = 0;
+  private snapshotSourceTexts: Record<string, string> = {};
   private sourceColumn: vscode.ViewColumn;
   private folder: vscode.WorkspaceFolder | undefined;
   private state: MapState;
@@ -78,11 +80,22 @@ class MapController implements vscode.Disposable {
         this.updateEditorState();
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
-        if (this.folder && affectsGraph(this.folder.uri.fsPath, event.document.uri.fsPath)) this.updateEditorState();
+        if (event.document.uri.scheme === "file" && this.folder && affectsSource(this.folder.uri.fsPath, event.document.uri.fsPath)) {
+          this.contentVersion++;
+          this.updateEditorState();
+          this.schedule();
+        }
+      }),
+      vscode.workspace.onDidCloseTextDocument((document) => {
+        if (document.uri.scheme === "file" && this.folder && affectsSource(this.folder.uri.fsPath, document.uri.fsPath)) {
+          this.contentVersion++;
+          this.updateEditorState();
+          this.schedule();
+        }
       }),
       vscode.workspace.onDidSaveTextDocument((document) => {
         this.updateEditorState();
-        if (this.folder && affectsGraph(this.folder.uri.fsPath, document.uri.fsPath)) this.schedule();
+        if (this.folder && affectsGraph(this.folder.uri.fsPath, document.uri.fsPath)) { this.contentVersion++; this.schedule(); }
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration("codeMap")) void this.refresh();
@@ -101,7 +114,7 @@ class MapController implements vscode.Disposable {
     if (!this.folder) return;
     this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(this.folder, "**/*"));
     const changed = (uri: vscode.Uri) => {
-      if (this.folder && affectsGraph(this.folder.uri.fsPath, uri.fsPath)) this.schedule();
+      if (this.folder && affectsGraph(this.folder.uri.fsPath, uri.fsPath)) { this.contentVersion++; this.schedule(); }
     };
     this.watcher.onDidChange(changed);
     this.watcher.onDidCreate(changed);
@@ -116,13 +129,26 @@ class MapController implements vscode.Disposable {
     const folder = this.folder;
     if (!folder || this.disposed) return;
     const generation = this.generation;
+    const contentVersion = this.contentVersion;
+    const sourceTexts: Record<string, string> = {};
+    for (const document of vscode.workspace.textDocuments) {
+      if (document.uri.scheme !== "file" || !document.isDirty || !affectsSource(folder.uri.fsPath, document.uri.fsPath)) continue;
+      const fileId = path.relative(folder.uri.fsPath, document.uri.fsPath).split(path.sep).join("/");
+      sourceTexts[fileId] = document.getText();
+    }
     const configuredLimit = vscode.workspace.getConfiguration("codeMap", folder.uri).get<number>("maxFiles", 5000);
     const maxFiles = Number.isFinite(configuredLimit) ? Math.max(1, Math.min(20000, Math.floor(configuredLimit))) : 5000;
     this.state = { ...this.state, refreshing: true, error: null };
     this.postState();
     try {
-      const graph = await this.worker.analyze(folder.uri.fsPath, maxFiles);
+      const graph = await this.worker.analyze(folder.uri.fsPath, maxFiles, sourceTexts);
       if (this.disposed || generation !== this.generation) return;
+      if (contentVersion !== this.contentVersion) {
+        this.state = { ...this.state, refreshing: false };
+        this.postState();
+        return;
+      }
+      this.snapshotSourceTexts = sourceTexts;
       this.state = { ...this.state, graph, revision: this.state.revision + 1, refreshing: false, error: null };
       this.updateEditorState(true);
     } catch (error) {
@@ -138,7 +164,7 @@ class MapController implements vscode.Disposable {
     const editor = vscode.window.activeTextEditor;
     const relative = folder && editor ? path.relative(folder.uri.fsPath, editor.document.uri.fsPath).split(path.sep).join("/") : null;
     const activeFileId = this.state.graph?.nodes.some((node) => node.id === relative) ? relative : null;
-    const dirty = !!folder && vscode.workspace.textDocuments.some((document) => document.isDirty && affectsGraph(folder.uri.fsPath, document.uri.fsPath));
+    const dirty = !!folder && vscode.workspace.textDocuments.some((document) => document.uri.scheme === "file" && document.isDirty && affectsSource(folder.uri.fsPath, document.uri.fsPath));
     const changed = activeFileId !== this.state.activeFileId || dirty !== this.state.dirty;
     this.state = { ...this.state, activeFileId, dirty };
     // Text-change events arrive per keystroke; resend the large graph only
@@ -165,7 +191,7 @@ class MapController implements vscode.Disposable {
     try {
       if (!this.folder) throw new Error("Open a workspace folder first.");
       sourcePath(this.folder.uri.fsPath, this.state.graph, { fileId: message.fileId });
-      const graph = await this.worker.symbols(this.folder.uri.fsPath, message.fileId);
+      const graph = await this.worker.symbols(this.folder.uri.fsPath, message.fileId, this.snapshotSourceTexts);
       if (this.disposed || generation !== this.generation || revision !== this.state.revision) return;
       this.post({ type: "symbols", fileId: message.fileId, requestId: message.requestId, revision, graph, error: null });
     } catch (error) {
@@ -192,6 +218,7 @@ class MapController implements vscode.Disposable {
   private setFolder(folder: vscode.WorkspaceFolder | undefined): void {
     this.generation++;
     this.folder = folder;
+    this.snapshotSourceTexts = {};
     this.state = {
       workspaceName: folder?.name ?? "No workspace", workspaceId: folder?.uri.toString() ?? "",
       graph: null, revision: 0, refreshing: false, dirty: false,

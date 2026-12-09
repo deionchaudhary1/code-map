@@ -47,11 +47,34 @@ export async function run(): Promise<void> {
   const revision = api.getState()!.revision;
   await editor.edit((edit) => edit.insert(new vscode.Position(0, 0), 'import { projects } from "./storage/projects.mjs";\n'));
   await until(() => api.getState()?.dirty === true, "unsaved buffer state");
-  assert.equal(api.getState()!.revision, revision, "unsaved typing must not masquerade as a disk refresh");
+  await until(() => api.getState()!.revision > revision && !!api.getState()?.graph?.edges.some((edge) => edge.source === "live-test.ts" && edge.target === "storage/projects.mjs"), "unsaved import refresh");
+  assert.equal((await fs.readFile(added.fsPath, "utf8")).includes("import"), false, "typing analysis must not save source");
+  await editor.edit((edit) => edit.insert(new vscode.Position(document.lineCount, 0), '\nexport function incomplete() {\n'));
+  const incompleteRevision = api.getState()!.revision;
+  await until(() => api.getState()!.revision > incompleteRevision && !api.getState()?.refreshing, "incomplete code refresh");
+  assert.equal(api.getState()!.error, null);
+  await vscode.commands.executeCommand("workbench.action.files.revert");
+  await until(() => !api.getState()?.dirty && !api.getState()?.graph?.edges.some((edge) => edge.source === "live-test.ts"), "revert unsaved overlay");
+  await editor.edit((edit) => edit.insert(new vscode.Position(0, 0), 'import { projects } from "./storage/projects.mjs";\n'));
   assert.equal(await document.save(), true);
   await until(() => !!api.getState()?.graph?.edges.some((edge) => edge.source === "live-test.ts" && edge.target === "storage/projects.mjs"), "saved import change");
   assert.equal(api.getState()!.dirty, false);
-  console.log("PASS file creation, unsaved-edit notice, save refresh, and new import");
+  console.log("PASS creation, unsaved import, incomplete code, disk preservation, revert and save refresh");
+
+  const settings = vscode.workspace.getConfiguration("codeMap", folder.uri);
+  await settings.update("autoRefresh", false, vscode.ConfigurationTarget.Workspace);
+  await api.refresh();
+  const pausedRevision = api.getState()!.revision;
+  await editor.edit((edit) => edit.replace(new vscode.Range(0, 0, 1, 0), ""));
+  await delay(700);
+  assert.equal(api.getState()!.revision, pausedRevision, "autoRefresh=false must suppress typing refresh");
+  await api.refresh();
+  assert.equal(api.getState()!.graph!.edges.some((edge) => edge.source === "live-test.ts"), false, "manual refresh includes dirty buffers");
+  await vscode.commands.executeCommand("workbench.action.files.revert");
+  await settings.update("autoRefresh", true, vscode.ConfigurationTarget.Workspace);
+  await api.refresh();
+  assert.ok(api.getState()!.graph!.edges.some((edge) => edge.source === "live-test.ts"));
+  console.log("PASS automatic refresh setting and manual buffer refresh");
 
   const renamed = vscode.Uri.joinPath(folder.uri, "renamed-test.ts");
   await vscode.workspace.fs.rename(added, renamed);
@@ -78,7 +101,7 @@ export async function run(): Promise<void> {
   api.dispose();
   console.log("PASS dispose/reopen lifecycle");
 
-  const evidence = { passed: 6, actualVsCodeHost: vscode.version, checks: ["initial graph", "native navigation", "active editor", "save/create/rename/delete", "last-good error recovery", "dispose/reopen"] };
+  const evidence = { passed: 7, actualVsCodeHost: vscode.version, checks: ["initial graph", "native navigation and active editor", "unsaved/import/incomplete/revert/save/disk preservation", "autoRefresh setting and manual buffer refresh", "create/rename/delete", "last-good error recovery", "dispose/reopen"] };
   const evidenceRoot = process.env.CODE_MAP_TEST_ROOT ?? path.join(os.tmpdir(), "code-map-vscode");
   await fs.mkdir(evidenceRoot, { recursive: true });
   await fs.writeFile(path.join(evidenceRoot, "integration-results.json"), JSON.stringify(evidence, null, 2));

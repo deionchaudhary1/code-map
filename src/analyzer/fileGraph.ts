@@ -7,6 +7,7 @@ import { createModuleResolver } from "./moduleResolver.js";
 import { tarjanSCC } from "./scc.js";
 import { collectRoutes } from "./routes.js";
 import { collectApiCalls, resolveApiCalls } from "./apiCalls.js";
+import { sourceText, type SourceTextOptions } from "./sourceTexts.js";
 
 function toFileId(rootDir: string, absolutePath: string): string {
   return path.relative(rootDir, absolutePath).split(path.sep).join("/");
@@ -121,7 +122,7 @@ function collectEdgesForFile(
   return edges;
 }
 
-export function buildFileGraph(rootDir: string, options: WalkOptions = {}): FileGraph {
+export function buildFileGraph(rootDir: string, options: WalkOptions & SourceTextOptions = {}): FileGraph {
   const absoluteRoot = path.resolve(rootDir);
   const filePaths = walkSourceFiles(absoluteRoot, options);
   const walkedSet = new Set(filePaths);
@@ -141,6 +142,8 @@ export function buildFileGraph(rootDir: string, options: WalkOptions = {}): File
   for (const filePath of filePaths) {
     try {
       const sf = project.addSourceFileAtPath(filePath);
+      const text = sourceText(options, toFileId(absoluteRoot, filePath));
+      if (text !== undefined) sf.replaceWithText(text);
       sourceFiles.set(filePath, sf);
     } catch {
       skippedFiles += 1;
@@ -161,7 +164,8 @@ export function buildFileGraph(rootDir: string, options: WalkOptions = {}): File
     const fileId = toFileId(absoluteRoot, filePath);
     let sizeBytes = 0;
     try {
-      sizeBytes = fs.statSync(filePath).size;
+      const text = sourceText(options, fileId);
+      sizeBytes = text === undefined ? fs.statSync(filePath).size : Buffer.byteLength(text);
     } catch {
       // leave as 0 if stat fails
     }

@@ -12,6 +12,7 @@ import {
 } from "ts-morph";
 import type { CallEdge, SymbolGraph, SymbolKind, SymbolNode } from "../types.js";
 import { createModuleResolver } from "./moduleResolver.js";
+import { sourceText, type SourceTextOptions } from "./sourceTexts.js";
 
 interface LocalSymbol {
   node: SymbolNode;
@@ -19,7 +20,7 @@ interface LocalSymbol {
   className?: string; // set for methods, used to resolve this.method() calls
 }
 
-export function buildSymbolGraph(rootDir: string, fileId: string): SymbolGraph {
+export function buildSymbolGraph(rootDir: string, fileId: string, options: SourceTextOptions = {}): SymbolGraph {
   const rootDirAbs = path.resolve(rootDir);
   const absoluteFilePath = path.join(rootDirAbs, fileId);
 
@@ -32,6 +33,8 @@ export function buildSymbolGraph(rootDir: string, fileId: string): SymbolGraph {
     compilerOptions: { allowJs: true, checkJs: false },
   });
   const sourceFile: SourceFile = project.addSourceFileAtPath(absoluteFilePath);
+  const text = sourceText(options, fileId);
+  if (text !== undefined) sourceFile.replaceWithText(text);
 
   const symbols: LocalSymbol[] = [];
   const nameToSymbolId = new Map<string, string>(); // top-level function / const-arrow-fn names

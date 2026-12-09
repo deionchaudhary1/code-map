@@ -8,9 +8,19 @@ Open a trusted folder in VS Code Desktop 1.96 or later. Run **Open Code Map** fr
 
 Search by file path, select a file to inspect its symbols, or select a connection to open its source location. Enable **Follow active editor** to select the current file whenever you switch editors. Use **Code Map: Refresh** to reread the selected workspace folder.
 
-Code Map analyzes saved files on the workspace host. It runs without an external service or account.
+Code Map analyzes files and unsaved source edits on the workspace host. It runs without an external service or account.
 
-Unsaved edits display a notice and enter the map after saving. Analysis runs in a separate Node worker and graph layout runs in a webview worker. Refreshes retain the last successful graph, selection, and zoom; use **Fit** to reframe it. This first version rebuilds the saved graph rather than maintaining an incremental AST index. Runtime coverage and AI explanations remain available through the standalone code-map app.
+Idle typing refreshes the map after a 250 ms pause; edits during analysis queue another pass. Unsaved text is overlaid in memory for existing, included source files; analysis never saves your files. Incomplete code is parsed on a best-effort basis. Reverting or closing a buffer restores disk content on refresh. Untitled files, ignored sources and unsaved project configuration are excluded; save new files and configuration to include them. Turning off `codeMap.autoRefresh` stops automatic typing and filesystem refreshes; **Refresh** still includes unsaved source text.
+
+Analysis runs in a separate Node worker and graph layout runs in a webview worker. Refreshes retain the last successful graph, selection, and zoom; use **Fit** to reframe it. Each update rebuilds the full graph rather than maintaining an incremental AST index. Runtime coverage and AI explanations remain available through the standalone code-map app.
+
+## Local release verification
+
+From the repository root, run `npm run check:extension`. Install dependencies in the root, `web`, and `extension` first. The check runs typechecks, regression tests, both production builds, browser/CSP smoke tests, native VS Code integration, npm audits, VSIX packaging, archive checks and the extracted package's worker with its own dependencies. It writes logs and `release-results.json` to a temporary directory (override with `CODE_MAP_RELEASE_DIR`).
+
+Set `CHROMIUM_PATH` if Chrome/Chromium is not in a standard location. `CODE_MAP_TEST_ROOT` selects the VS Code cache/evidence directory; `CODE_MAP_VSCODE_EXECUTABLE` can select an existing VS Code executable to avoid a runtime download. The check needs registry access for audits. Production dependency advisories fail release; full development dependency audit results are recorded for review. Missing runtimes or failed checks fail the command instead of being skipped. This command packages locally and does not publish to the Marketplace.
+
+Run `npm run build:extension` followed by `npm run benchmark:extension -- /tmp/code-map-benchmark.json` for isolated worker latency and peak RSS measurements. See the [measured benchmark](../docs/benchmarks/2026-12-09.md) for methodology and limits.
 
 ![Code Map webview showing synthetic source locations](https://raw.githubusercontent.com/deionchaudhary1/code-map/main/docs/vscode-extension.png)
 

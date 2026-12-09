@@ -18,6 +18,12 @@ test("packaged analysis worker resolves dependencies and source locations, recov
   assert.equal(graph.stats.fileCount, 2); assert.equal(graph.edges[0].line, 2);
   const symbols = await client.symbols(root, "a.ts");
   assert.equal(symbols.nodes[0].startLine, 3);
+  const sourceTexts = { "a.ts": '\n\nexport function unsaved() {\n' };
+  const unsaved = await client.analyze(root, 50, sourceTexts);
+  assert.equal(unsaved.edges.length, 0);
+  assert.equal((await client.symbols(root, "a.ts", sourceTexts)).nodes[0].name, "unsaved");
+  assert.equal((await client.symbols(root, "a.ts")).nodes[0].name, "run", "symbol requests use the requested snapshot, not the worker's latest analysis");
+  assert.equal(fs.readFileSync(path.join(root, "a.ts"), "utf8").includes("unsaved"), false);
   await assert.rejects(client.analyze(root, 1), /more than 1/);
   fs.writeFileSync(path.join(root, "tsconfig.json"), "{");
   await assert.rejects(client.analyze(root, 50), /tsconfig.json/);
