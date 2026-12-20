@@ -30,7 +30,7 @@ export type HostMessage =
   | { type: "navigationError"; message: string };
 
 export type WorkerRequest =
-  | { id: number; type: "analyze"; rootDir: string; maxFiles: number; sourceTexts: Record<string, string> }
+  | { id: number; type: "analyze"; rootDir: string; maxFiles: number; sourceTexts: Record<string, string>; resetCache?: boolean }
   | { id: number; type: "symbols"; rootDir: string; fileId: string; sourceTexts: Record<string, string> };
 
 export type WorkerResponse =

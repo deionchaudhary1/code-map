@@ -23,7 +23,7 @@ Install `extension/code-map-0.1.0.vsix` through VS Code's **Extensions → … �
 
 ![Code Map extension webview with synthetic data](docs/vscode-extension.png)
 
-The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. This version rebuilds the graph in a background worker using in-memory overlays for unsaved, existing source files. Incremental AST caching, runtime tracing, and AI controls remain outside the extension. The CLI and browser app retain their existing features. See [local release checks and benchmark instructions](extension/README.md#local-release-verification).
+The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. The background worker reuses parsed source files during typing, with in-memory overlays for unsaved, existing sources. Graph relationships are rebuilt each pass; manual refreshes, configuration and file-set changes reset parser state. Runtime tracing and AI controls remain outside the extension. The CLI and browser app retain their existing features. See [local release checks and benchmark instructions](extension/README.md#local-release-verification).
 
 ### Standalone browser demo
 

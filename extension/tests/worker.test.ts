@@ -29,6 +29,12 @@ test("packaged analysis worker resolves dependencies and source locations, recov
   await assert.rejects(client.analyze(root, 50), /tsconfig.json/);
   fs.unlinkSync(path.join(root, "tsconfig.json"));
   assert.equal((await client.analyze(root, 50)).stats.fileCount, 2);
+  assert.equal((await client.analyze(root, 50, {}, true)).edges.length, 1, "explicit reset rebuilds the disk graph");
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), "code-map-worker-other-"));
+  t.after(() => fs.rmSync(other, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(other, "other.ts"), "export const other = 1;");
+  assert.deepEqual((await client.analyze(other, 50)).nodes.map((node) => node.id), ["other.ts"]);
+  assert.equal((await client.analyze(root, 50)).stats.fileCount, 2, "workspace switches replace the retained analyzer");
 });
 
 test("disposing an analysis worker settles in-flight requests and rejects future ones", async (t) => {

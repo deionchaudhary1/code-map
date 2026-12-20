@@ -12,7 +12,7 @@ Code Map analyzes files and unsaved source edits on the workspace host. It runs 
 
 Idle typing refreshes the map after a 250 ms pause; edits during analysis queue another pass. Unsaved text is overlaid in memory for existing, included source files; analysis never saves your files. Incomplete code is parsed on a best-effort basis. Reverting or closing a buffer restores disk content on refresh. Untitled files, ignored sources and unsaved project configuration are excluded; save new files and configuration to include them. Turning off `codeMap.autoRefresh` stops automatic typing and filesystem refreshes; **Refresh** still includes unsaved source text.
 
-Analysis runs in a separate Node worker and graph layout runs in a webview worker. Refreshes retain the last successful graph, selection, and zoom; use **Fit** to reframe it. Each update rebuilds the full graph rather than maintaining an incremental AST index. Runtime coverage and AI explanations remain available through the standalone code-map app.
+Analysis runs in a separate Node worker and graph layout runs in a webview worker. Refreshes retain the last successful graph, selection, and zoom; use **Fit** to reframe it. Typing reuses unchanged parsed source files while rebuilding imports, routes, API matches and cycles. File-set or dependency-declaration changes invalidate retained parser state. Manual **Refresh**, workspace switches and configuration events start fresh. Runtime coverage and AI explanations remain available through the standalone code-map app.
 
 ## Local release verification
 
@@ -20,7 +20,7 @@ From the repository root, run `npm run check:extension`. Install dependencies in
 
 Set `CHROMIUM_PATH` if Chrome/Chromium is not in a standard location. `CODE_MAP_TEST_ROOT` selects the VS Code cache/evidence directory; `CODE_MAP_VSCODE_EXECUTABLE` can select an existing VS Code executable to avoid a runtime download. The check needs registry access for audits. Production dependency advisories fail release; full development dependency audit results are recorded for review. Missing runtimes or failed checks fail the command instead of being skipped. This command packages locally and does not publish to the Marketplace.
 
-Run `npm run build:extension` followed by `npm run benchmark:extension -- /tmp/code-map-benchmark.json` for isolated worker latency and peak RSS measurements. See the [measured benchmark](../docs/benchmarks/2026-12-09.md) for methodology and limits.
+Run `npm run build:extension` followed by `npm run benchmark:extension -- /tmp/code-map-benchmark.json` for isolated worker latency and peak RSS measurements. Use `npm run benchmark:extension:cache -- /tmp/code-map-cache-benchmark.json` to compare fresh and retained-parser workers on identical source text, asserting identical graph snapshots. See the [original full-rebuild benchmark](../docs/benchmarks/2026-12-09.md) and [cache comparison](../docs/benchmarks/2026-12-19-cache.md) for methodology and limits.
 
 ![Code Map webview showing synthetic source locations](https://raw.githubusercontent.com/deionchaudhary1/code-map/main/docs/vscode-extension.png)
 

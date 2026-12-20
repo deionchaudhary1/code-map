@@ -45,6 +45,7 @@ class MapController implements vscode.Disposable {
   private generation = 0;
   private contentVersion = 0;
   private snapshotSourceTexts: Record<string, string> = {};
+  private resetAnalysis = true;
   private sourceColumn: vscode.ViewColumn;
   private folder: vscode.WorkspaceFolder | undefined;
   private state: MapState;
@@ -114,7 +115,10 @@ class MapController implements vscode.Disposable {
     if (!this.folder) return;
     this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(this.folder, "**/*"));
     const changed = (uri: vscode.Uri) => {
-      if (this.folder && affectsGraph(this.folder.uri.fsPath, uri.fsPath)) { this.contentVersion++; this.schedule(); }
+      if (this.folder && affectsGraph(this.folder.uri.fsPath, uri.fsPath)) {
+        if (!affectsSource(this.folder.uri.fsPath, uri.fsPath)) this.resetAnalysis = true;
+        this.contentVersion++; this.schedule();
+      }
     };
     this.watcher.onDidChange(changed);
     this.watcher.onDidCreate(changed);
@@ -130,6 +134,8 @@ class MapController implements vscode.Disposable {
     if (!folder || this.disposed) return;
     const generation = this.generation;
     const contentVersion = this.contentVersion;
+    const resetCache = this.resetAnalysis;
+    this.resetAnalysis = false;
     const sourceTexts: Record<string, string> = {};
     for (const document of vscode.workspace.textDocuments) {
       if (document.uri.scheme !== "file" || !document.isDirty || !affectsSource(folder.uri.fsPath, document.uri.fsPath)) continue;
@@ -141,7 +147,7 @@ class MapController implements vscode.Disposable {
     this.state = { ...this.state, refreshing: true, error: null };
     this.postState();
     try {
-      const graph = await this.worker.analyze(folder.uri.fsPath, maxFiles, sourceTexts);
+      const graph = await this.worker.analyze(folder.uri.fsPath, maxFiles, sourceTexts, resetCache);
       if (this.disposed || generation !== this.generation) return;
       if (contentVersion !== this.contentVersion) {
         this.state = { ...this.state, refreshing: false };
@@ -235,7 +241,7 @@ class MapController implements vscode.Disposable {
   }
 
   reveal(): void { this.panel.reveal(vscode.ViewColumn.Beside); }
-  refresh(): Promise<void> { return this.queue.request(true); }
+  refresh(): Promise<void> { this.resetAnalysis = true; return this.queue.request(true); }
   getState(): MapState { return structuredClone(this.state); }
 
   dispose(): void {

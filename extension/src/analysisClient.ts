@@ -36,8 +36,8 @@ export class AnalysisClient {
     });
   }
 
-  async analyze(rootDir: string, maxFiles: number, sourceTexts: Record<string, string> = {}): Promise<FileGraph> {
-    return await this.request({ type: "analyze", rootDir, maxFiles, sourceTexts }) as FileGraph;
+  async analyze(rootDir: string, maxFiles: number, sourceTexts: Record<string, string> = {}, resetCache = false): Promise<FileGraph> {
+    return await this.request({ type: "analyze", rootDir, maxFiles, sourceTexts, resetCache }) as FileGraph;
   }
 
   async symbols(rootDir: string, fileId: string, sourceTexts: Record<string, string> = {}): Promise<SymbolGraph> {

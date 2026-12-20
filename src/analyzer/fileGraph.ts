@@ -122,30 +122,93 @@ function collectEdgesForFile(
   return edges;
 }
 
-export function buildFileGraph(rootDir: string, options: WalkOptions & SourceTextOptions = {}): FileGraph {
+type AnalysisOptions = WalkOptions & SourceTextOptions;
+interface AnalysisCache {
+  project?: Project;
+  filePaths?: string[];
+  externalReads?: Map<string, string | undefined>;
+  retain?: boolean;
+}
+
+function readOptional(file: string): string | undefined {
+  try { return fs.readFileSync(file, "utf8"); } catch { return undefined; }
+}
+
+function externalReads(project: Project, filePaths: string[]): Map<string, string | undefined> {
+  const managed = new Set(filePaths.map((file) => { try { return fs.realpathSync(file); } catch { return file; } }));
+  const reads = new Map<string, string | undefined>();
+  for (const sf of project.getProgram().compilerObject.getSourceFiles()) {
+    let file: string;
+    try { file = fs.realpathSync(sf.fileName); } catch { continue; } // Compiler-bundled virtual libraries do not have disk paths.
+    if (managed.has(file)) continue;
+    // Compare the next disk read with the text actually parsed by the compiler,
+    // rather than a later disk read that may already contain a newer edit.
+    reads.set(file, sf.text);
+    // A package entry-point change can redirect an unchanged import to a
+    // different declaration. Track manifests on that declaration's ancestry.
+    for (let directory = path.dirname(file); ; directory = path.dirname(directory)) {
+      const manifest = path.join(directory, "package.json");
+      if (!reads.has(manifest)) reads.set(manifest, readOptional(manifest));
+      if (path.basename(directory) === "node_modules" || path.dirname(directory) === directory) break;
+    }
+  }
+  return reads;
+}
+
+/** Retains parsed sources for one workspace; graph relationships are rebuilt each pass. */
+export function createFileGraphAnalyzer(rootDir: string) {
+  let cache: AnalysisCache = { retain: true };
+  return {
+    analyze(options: AnalysisOptions = {}): FileGraph { return analyze(rootDir, options, cache); },
+    reset(): void { cache = { retain: true }; },
+  };
+}
+
+export function buildFileGraph(rootDir: string, options: AnalysisOptions = {}): FileGraph {
+  return analyze(rootDir, options, {});
+}
+
+function analyze(rootDir: string, options: AnalysisOptions, cache: AnalysisCache): FileGraph {
   const absoluteRoot = path.resolve(rootDir);
   const filePaths = walkSourceFiles(absoluteRoot, options);
   const walkedSet = new Set(filePaths);
   const resolveModule = createModuleResolver(absoluteRoot);
 
-  const project = new Project({
-    skipAddingFilesFromTsConfig: true,
-    compilerOptions: {
-      allowJs: true,
-      checkJs: false,
-    },
-  });
+  // File-set changes invalidate module resolution as well as parser state.
+  const sameFiles = cache.filePaths?.length === filePaths.length && cache.filePaths.every((file, i) => file === filePaths[i]);
+  const changedExternal = cache.externalReads && [...cache.externalReads].some(([file, text]) => readOptional(file) !== text);
+  if (!cache.project || !sameFiles || changedExternal) {
+    cache.project = new Project({
+      skipAddingFilesFromTsConfig: true,
+      compilerOptions: { allowJs: true, checkJs: false },
+    });
+  }
+  cache.filePaths = filePaths;
+  const project = cache.project;
+  // Type-checker export discovery can load external declarations. Do not retain
+  // them across refreshes: they are outside the walker's managed source set.
+  for (const sf of project.getSourceFiles()) {
+    if (!walkedSet.has(sf.getFilePath())) project.removeSourceFile(sf);
+  }
 
   let skippedFiles = 0;
   const sourceFiles = new Map<string, SourceFile>();
 
   for (const filePath of filePaths) {
     try {
-      const sf = project.addSourceFileAtPath(filePath);
-      const text = sourceText(options, toFileId(absoluteRoot, filePath));
-      if (text !== undefined) sf.replaceWithText(text);
+      let sf = project.getSourceFile(filePath);
+      const overlay = sourceText(options, toFileId(absoluteRoot, filePath));
+      if (sf) {
+        const text = overlay ?? fs.readFileSync(filePath, "utf8");
+        if (sf.getFullText() !== text) sf.replaceWithText(text);
+      } else {
+        sf = project.addSourceFileAtPath(filePath);
+        if (overlay !== undefined && sf.getFullText() !== overlay) sf.replaceWithText(overlay);
+      }
       sourceFiles.set(filePath, sf);
     } catch {
+      const stale = project.getSourceFile(filePath);
+      if (stale) project.removeSourceFile(stale);
       skippedFiles += 1;
     }
   }
@@ -237,6 +300,11 @@ export function buildFileGraph(rootDir: string, options: WalkOptions & SourceTex
   }
 
   const { apiCalls, endpoints } = resolveApiCalls(detectedCalls, routes);
+
+  // External declarations live in TypeScript's program even when ts-morph's
+  // project file list omits them. Fingerprint them so export discovery cannot
+  // silently reuse stale symbols after dependency files or manifests change.
+  if (cache.retain) cache.externalReads = sourceFiles.size ? externalReads(project, filePaths) : new Map();
 
   return {
     root: absoluteRoot,
