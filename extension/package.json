@@ -1,7 +1,7 @@
 {
   "name": "code-map",
   "displayName": "Code Map",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "code-map-local",
   "description": "Explore JavaScript and TypeScript dependencies in an interactive workspace graph.",
   "license": "UNLICENSED",

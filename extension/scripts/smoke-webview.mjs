@@ -197,6 +197,11 @@ try {
   assert.equal((await message('open')).location.line, 6);
   await click('Open target file');
   assert.equal((await message('open')).location.fileId, 'src/data.ts');
+  await file('src/data.ts');
+  await eventually('unique importer count', 'document.querySelector(".impact summary")?.textContent.includes("1 direct · 0 indirect")');
+  await evaluate('document.querySelector(".impact summary").click()');
+  await evaluate('document.querySelector(".impact-row button").click()');
+  assert.deepEqual((await message('open')).location, { fileId:'src/main.ts', line:3, preserveFocus:false });
   await file('src/main.ts');
   await eventually('main file details reselected', 'document.body.innerText.includes("GET /data")');
   await click('GET /data');
@@ -246,7 +251,7 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("canvas").length'), 0);
   assert.deepEqual(await evaluate('window.violations'), []);
   assert.deepEqual(events.filter(x => x.method === 'Runtime.exceptionThrown').map(x => x.params.exceptionDetails.text), []);
-  await (await import('node:fs/promises')).writeFile(join(output, 'webview-results.json'), JSON.stringify({passed:true, checks:['strict CSP','real ELK worker','ready handshake','canvas navigation','stale symbol rejection','import/call/route locations','follow active editor without feedback','selection and viewport preserved','fit','error retry','375px layout','empty workspace'], cspViolations:await evaluate('window.violations')}, null, 2));
+  await (await import('node:fs/promises')).writeFile(join(output, 'webview-results.json'), JSON.stringify({passed:true, checks:['strict CSP','change impact navigation','real ELK worker','ready handshake','canvas navigation','stale symbol rejection','import/call/route locations','follow active editor without feedback','selection and viewport preserved','fit','error retry','375px layout','empty workspace'], cspViolations:await evaluate('window.violations')}, null, 2));
   console.log('PASS: strict CSP, actual ELK worker, ready, canvas navigation, stale symbols, locations, follow/refresh, fit, error, narrow and empty states');
 } finally {
   chrome.kill();

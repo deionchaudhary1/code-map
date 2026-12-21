@@ -2,6 +2,8 @@
 
 Explore imports, circular dependencies, and detectable HTTP routes and calls across a JavaScript or TypeScript project. Open the source for a file or connection directly from the interactive graph.
 
+**Change impact** — Select a file and expand **Change impact** in the inspector. Search its direct and indirect importers, exclude type-only imports, or expand a hop count for a shortest import path. Select a result to jump to the import line in VS Code or inspect the file in the browser. Counts use visible static imports only. HTTP calls and runtime behavior are outside this analysis.
+
 ## Use Code Map
 
 Open a trusted folder in VS Code Desktop 1.96 or later. Run **Open Code Map** from the Command Palette to analyze it. In a multi-root workspace, use **Code Map: Choose Workspace** to switch folders.
@@ -42,10 +44,10 @@ npm --prefix extension ci
 npm --prefix extension run package
 ```
 
-In the VS Code Extensions view, open **Views and More Actions** and choose **Install from VSIX…**. Select `extension/code-map-0.1.0.vsix`. If the `code` shell command is available, you can install from the repository root.
+In the VS Code Extensions view, open **Views and More Actions** and choose **Install from VSIX…**. Select `extension/code-map-0.2.0.vsix`. If the `code` shell command is available, you can install from the repository root.
 
 ```sh
-code --install-extension extension/code-map-0.1.0.vsix
+code --install-extension extension/code-map-0.2.0.vsix
 ```
 
 `code-map-local` is the placeholder publisher ID for local builds. See the [Marketplace publishing guide](https://github.com/deionchaudhary1/code-map/blob/main/extension/PUBLISHING.md) to register your own publisher and prepare a public release.

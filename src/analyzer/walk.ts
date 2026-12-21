@@ -9,8 +9,8 @@ import type { Ignore } from "ignore";
 const require = createRequire(import.meta.url);
 const ignoreFactory: (options?: unknown) => Ignore = require("ignore");
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
-const ALWAYS_SKIP_DIRS = new Set(["node_modules", "dist", "build", ".git", "coverage"]);
+import { isSourceFile, SKIPPED_DIRECTORIES } from "./sourceFilter.js";
+export { SOURCE_EXTENSIONS } from "./sourceFilter.js";
 
 /** Raised when `maxFiles` is exceeded, so callers can distinguish "too big" from a real failure. */
 export class TooManyFilesError extends Error {
@@ -32,14 +32,20 @@ export interface WalkOptions {
 /**
  * Recursively walks `rootDir` and returns absolute paths of files with a
  * supported extension, skipping the always-ignored directories, `.d.ts`
- * files, and anything matched by a `.gitignore` at the root.
+ * files, and anything matched by a `.gitignore` in an ancestor directory.
  */
 export function walkSourceFiles(rootDir: string, options: WalkOptions = {}): string[] {
   const { maxFiles } = options;
-  const ig = ignoreFactory();
-  const gitignorePath = path.join(rootDir, ".gitignore");
-  if (fs.existsSync(gitignorePath)) {
-    ig.add(fs.readFileSync(gitignorePath, "utf8"));
+  const rules: { base: string; matcher: Ignore }[] = [];
+
+  function ignored(file: string, directory: boolean) {
+    for (let i = rules.length - 1; i >= 0; i--) {
+      const { base, matcher } = rules[i];
+      const name = path.relative(base, file).split(path.sep).join("/");
+      const result = matcher.test(directory ? name + "/" : name);
+      if (result.ignored || result.unignored) return result.ignored;
+    }
+    return false;
   }
 
   const results: string[] = [];
@@ -52,33 +58,31 @@ export function walkSourceFiles(rootDir: string, options: WalkOptions = {}): str
       return;
     }
 
+    // Skip symlinked ignore files, just as we skip symlinked sources.
+    const local = entries.some(entry => entry.name === ".gitignore" && entry.isFile());
+    if (local) {
+      const matcher = ignoreFactory().add(fs.readFileSync(path.join(dir, ".gitignore"), "utf8"));
+      rules.push({ base: dir, matcher });
+    }
     for (const entry of entries) {
       const absolutePath = path.join(dir, entry.name);
-      const relativePath = path.relative(rootDir, absolutePath).split(path.sep).join("/");
-
       if (entry.isDirectory()) {
-        if (ALWAYS_SKIP_DIRS.has(entry.name)) continue;
-        if (ig.ignores(relativePath) || ig.ignores(relativePath + "/")) continue;
+        if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
+        if (ignored(absolutePath, true)) continue;
         walk(absolutePath);
         continue;
       }
 
-      if (!entry.isFile()) continue;
-      if (entry.name.endsWith(".d.ts")) continue;
-
-      const ext = path.extname(entry.name);
-      if (!SOURCE_EXTENSIONS.has(ext)) continue;
-      if (ig.ignores(relativePath)) continue;
+      if (!entry.isFile() || !isSourceFile(entry.name) || ignored(absolutePath, false)) continue;
 
       results.push(absolutePath);
       if (maxFiles !== undefined && results.length > maxFiles) {
         throw new TooManyFilesError(maxFiles);
       }
     }
+    if (local) rules.pop();
   }
 
   walk(rootDir);
   return results;
 }
-
-export { SOURCE_EXTENSIONS };

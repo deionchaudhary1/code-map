@@ -3,8 +3,7 @@ import path from "node:path";
 import type { FileGraph } from "../../src/types.js";
 import type { SourceLocation, WebviewRequest } from "./protocol.js";
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
-const SKIPPED_DIRECTORIES = new Set([".git", "node_modules", "dist", "build", "coverage"]);
+import { isSourceFile, SKIPPED_DIRECTORIES } from "../../src/analyzer/sourceFilter.js";
 
 export function affectsGraph(root: string, file: string): boolean {
   const relative = path.relative(root, file);
@@ -13,11 +12,11 @@ export function affectsGraph(root: string, file: string): boolean {
   if (parts.some((part) => SKIPPED_DIRECTORIES.has(part))) return false;
   const name = path.basename(relative);
   return name === ".gitignore" || name.endsWith(".json") ||
-    (!name.endsWith(".d.ts") && SOURCE_EXTENSIONS.has(path.extname(name)));
+    isSourceFile(name);
 }
 
 export function affectsSource(root: string, file: string): boolean {
-  return affectsGraph(root, file) && SOURCE_EXTENSIONS.has(path.extname(file));
+  return affectsGraph(root, file) && isSourceFile(file);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,3 +1,4 @@
+import Impact from "./Impact";
 import { useState } from "react";
 import type { ExplainTarget, RuntimeTrace, SymbolGraph } from "../types";
 import type { GraphLink, GraphNode } from "../graphModel";
@@ -13,6 +14,7 @@ import type { TopicIndex } from "../topics";
 import { useOllamaConfig } from "../OllamaConfigContext";
 
 interface SidePanelProps {
+  links: GraphLink[];
   node: GraphNode | null;
   link: GraphLink | null;
   incomingCount: number;
@@ -430,6 +432,7 @@ function TopicDetails({
 }
 
 export default function SidePanel({
+  links,
   node,
   link,
   incomingCount,
@@ -459,6 +462,7 @@ export default function SidePanel({
           topicColor={fileTopic?.color ?? null}
         />
       )}
+      {!link && node?.kind === "file" && <Impact file={node.id} links={links} navigate={onSelectFile} />}
       {!link && node?.kind === "endpoint" && <EndpointDetails node={node} />}
       {!link && node?.kind === "topic" && (
         <TopicDetails

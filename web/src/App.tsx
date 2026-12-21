@@ -435,6 +435,7 @@ export default function App() {
 
       {(selectedNode || selectedLink) && (
         <SidePanel
+          links={visibleLinks}
           key={selectedNode ? selectedNode.id : selectedLink!.linkId}
           node={selectedNode}
           link={selectedLink}

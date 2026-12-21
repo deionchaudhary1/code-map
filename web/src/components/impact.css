@@ -1,0 +1,25 @@
+.impact {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--border, #454545);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.impact summary { font-weight: 600; cursor: pointer; }
+.impact p { margin: 6px 0; line-height: 1.5; }
+.impact input[type=search] { width: 100%; margin: 8px 0; padding: 5px; }
+.impact input[type=checkbox] { width: auto; vertical-align: middle; }
+.impact-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.impact-row p { flex-basis: 100%; max-height: 12em; overflow: auto; }
+.impact .impact-row button {
+  color: var(--vscode-textLink-foreground, #87bfff);
+  background: transparent;
+  padding: 4px 0;
+  border: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.impact-row button:first-child { flex: 1; min-width: 0; }
+.impact-row button:hover { text-decoration: underline; }

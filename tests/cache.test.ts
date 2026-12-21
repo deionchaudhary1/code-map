@@ -77,3 +77,25 @@ test("cached export discovery does not retain stale external declarations", (t) 
   assert.deepEqual(cached.analyze(), buildFileGraph(root));
   assert.deepEqual(cached.analyze().nodes[0].exports, ["redirected"]);
 });
+
+test("nested ignore files scope overrides and invalidate cached file sets", (t) => {
+  const root = fixture(t, {
+    ".gitignore": "*.gen.ts\n",
+    "other/skip.gen.ts": "",
+    "pkg/.gitignore": "!keep.gen.ts\n/build-me.ts\n",
+    "pkg/keep.gen.ts": "export const keep=1;",
+    "pkg/build-me.ts": "",
+    "pkg/sub/build-me.ts": "",
+    "pkg/sub/.gitignore": "hidden/\n",
+    "pkg/sub/hidden/data.ts": "",
+  });
+  const cached = createFileGraphAnalyzer(root);
+  const ids = () => {
+    const graph = cached.analyze();
+    assert.deepEqual(graph, buildFileGraph(root));
+    return graph.nodes.map(node => node.id).sort();
+  };
+  assert.deepEqual(ids(), ["pkg/keep.gen.ts", "pkg/sub/build-me.ts"]);
+  fs.writeFileSync(path.join(root, "pkg/.gitignore"), "sub/\n");
+  assert.deepEqual(ids(), ["pkg/build-me.ts"]);
+});

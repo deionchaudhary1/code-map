@@ -1,3 +1,4 @@
+import Impact from "../components/Impact";
 import { useEffect, useState } from "react";
 import type { HostMessage } from "../../../extension/src/protocol";
 import { nodeLabel, type GraphLink, type GraphNode } from "../graphModel";
@@ -64,6 +65,7 @@ export default function Inspector({
               openSource={openSource}
             />
           )}
+          {node.kind === "file" && <Impact key={node.id} file={node.id} links={links} navigate={openSource} editor />}
           <Connections nodeId={node.id} nodeById={nodeById} links={links} select={inspectLink} />
         </>
       ) : (
