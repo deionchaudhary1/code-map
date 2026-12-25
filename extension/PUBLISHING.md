@@ -1,16 +1,16 @@
-# Publish Code Map to the VS Code Marketplace
+# Publish Code Map
 
-The extension manifest uses the local-only publisher ID `code-map-local` and the `UNLICENSED` marker. To release publicly, register your publisher and choose a license for the project.
+The extension ID is `deionchaudhary.code-map-live`. The Marketplace display name is **Code Map — Live Dependency Graph**. A public search cannot reserve either name. The Marketplace confirms availability at submission.
 
-1. Sign in with your Microsoft account and choose **Create publisher**. Pick a unique publisher ID and a display name. The ID becomes part of the extension identifier and cannot be changed once created. [Visual Studio Marketplace publisher management](https://marketplace.visualstudio.com/manage)
-2. Replace `code-map-local` in `extension/package.json` with your publisher ID. Update the extension's `license` field and place the chosen license text in `extension/LICENSE`. The released extension ID will be `<publisher-id>.code-map`.
+## Prepare the package
 
-   Confirm the extension name and display name are available before publishing; the local package does not reserve them. If either needs changing, update the manifest before producing the public VSIX.
-3. Install the root, web, and extension dependencies as documented in [the extension README](README.md). Run `npm exec -- vsce package` from `extension/`. Install the resulting `code-map-0.3.0.vsix` in VS Code and try **Open Code Map** on a trusted workspace. If both local and release builds are installed, uninstall the `code-map-local.code-map` build before testing the release commands.
-4. Open your publisher in Marketplace management. Choose **New extension**, select **Visual Studio Code**, and upload the VSIX. For each later release, update the extension manifest version and changelog, build a fresh VSIX, and upload it to the existing listing. [Official publishing instructions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-an-extension)
+1. Install the [development dependencies](DEVELOPMENT.md#build-and-install-locally). Check the version in `extension/package.json` and `extension/package-lock.json` and update the changelog. Review the MIT license and third-party notices when dependencies change.
+2. Run `npm run check:extension` from the repository root. It produces `extension/code-map-live-0.3.0.vsix` for the current version. The check does not publish anything.
+3. If an old `code-map-local.code-map` build is installed, uninstall it to avoid duplicate commands. Use **Extensions → … → Install from VSIX…** to test the new file. Run **Open Code Map** in a trusted project and check navigation and live updates.
+4. Verify the screenshots linked from [the listing](README.md) load from the public GitHub repository.
 
-## Automate future releases
+## Upload
 
-For GitHub Actions, configure a **Trusted Publishing** policy under the publisher in Marketplace management. Match the repository owner, repository name, workflow filename, and GitHub environment if the job uses one. Give the publishing job `contents: read` and `id-token: write`. Use Node.js 22 or later, install the repository's dependencies, and run `npm exec -- vsce publish --oidc` from `extension/`. OIDC supplies a short-lived credential and requires no PAT secret. [Official Trusted Publishing instructions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing)
+Sign in to [Marketplace publisher management](https://marketplace.visualstudio.com/manage) and select **deionchaudhary**. For the first release, choose **New extension → Visual Studio Code** and upload the verified VSIX. Check the validation result and the public listing. For later versions, upload the new VSIX to the existing listing.
 
-Microsoft's publishing guide gives December 1, 2026 as the retirement date for global Azure DevOps Personal Access Tokens. Use manual VSIX upload or federated publishing for new release setups. [Official retirement guidance](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#secure-automated-publishing-to-visual-studio-marketplace)
+[Microsoft's publishing guide](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-an-extension) also covers automated releases with trusted publishing.

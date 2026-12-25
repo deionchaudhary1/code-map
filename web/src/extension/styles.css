@@ -239,6 +239,12 @@ select {
   border-inline-start: 1px solid var(--border);
 }
 
+.inspector .impact {
+  margin: 0;
+  padding: 9px 12px;
+  border-bottom: 0;
+}
+
 .inspector:focus-visible {
   outline-offset: -2px;
 }

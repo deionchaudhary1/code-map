@@ -204,6 +204,8 @@ try {
   assert.deepEqual((await message('open')).location, { fileId:'src/main.ts', line:3, preserveFocus:false });
   await file('src/main.ts');
   await eventually('main file details reselected', 'document.body.innerText.includes("GET /data")');
+  assert.equal(await evaluate('[...document.querySelectorAll(".inspector h4")].filter(h => h.textContent === "Symbols").length'), 1,
+    'switching files should replace the previous symbols panel');
   await click('GET /data');
   await eventually('route navigation shows up', 'document.body.innerText.includes("Open GET /data route")');
   await click('Open call site');

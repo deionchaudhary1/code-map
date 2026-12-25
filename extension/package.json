@@ -1,10 +1,15 @@
 {
-  "name": "code-map",
-  "displayName": "Code Map",
+  "name": "code-map-live",
+  "displayName": "Code Map — Live Dependency Graph",
   "version": "0.3.0",
-  "publisher": "code-map-local",
-  "description": "Explore JavaScript and TypeScript dependencies in an interactive workspace graph.",
-  "license": "UNLICENSED",
+  "publisher": "deionchaudhary",
+  "description": "Map JavaScript and TypeScript imports as you type. Trace change impact, spot circular dependencies and jump from HTTP calls to routes.",
+  "license": "MIT",
+  "icon": "icon.png",
+  "galleryBanner": { "color": "#091225", "theme": "dark" },
+  "keywords": ["dependency graph", "imports", "circular dependencies", "change impact", "JavaScript", "TypeScript", "architecture"],
+  "homepage": "https://github.com/deionchaudhary1/code-map",
+  "bugs": { "url": "https://github.com/deionchaudhary1/code-map/issues" },
   "repository": {
     "type": "git",
     "url": "https://github.com/deionchaudhary1/code-map.git"
@@ -56,7 +61,7 @@
     "test:webview": "npm run build && node scripts/smoke-webview.mjs",
     "test:integration": "npm run build && node scripts/test-integration.mjs",
     "vscode:prepublish": "npm run build",
-    "package": "vsce package --skip-license"
+    "package": "vsce package"
   },
   "dependencies": {
     "ignore": "^6.0.2",

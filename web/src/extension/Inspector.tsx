@@ -58,14 +58,14 @@ export default function Inspector({
           </div>
           {node.kind === "file" && (
             <FileDetails
-              key={node.id}
+              key={`symbols:${node.id}`}
               fileId={node.id}
               routes={routes.filter((route) => route.file === node.id)}
               revision={revision}
               openSource={openSource}
             />
           )}
-          {node.kind === "file" && <Impact key={node.id} file={node.id} links={links} navigate={openSource} editor />}
+          {node.kind === "file" && <Impact key={`impact:${node.id}`} file={node.id} links={links} navigate={openSource} editor />}
           <Connections nodeId={node.id} nodeById={nodeById} links={links} select={inspectLink} />
         </>
       ) : (

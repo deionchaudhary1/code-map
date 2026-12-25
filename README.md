@@ -21,11 +21,11 @@ npm ci --prefix extension
 npm run package:extension
 ```
 
-Install `extension/code-map-0.3.0.vsix` through VS Code's **Extensions → … → Install from VSIX…**, then run **Open Code Map** from the Command Palette in a trusted project folder. VS Code Desktop 1.96 or later is required. [Extension setup and development](extension/README.md) · [Marketplace registration and publishing](extension/PUBLISHING.md).
+Install `extension/code-map-live-0.3.0.vsix` through VS Code's **Extensions → … → Install from VSIX…**, then run **Open Code Map** from the Command Palette in a trusted project folder. VS Code Desktop 1.96 or later is required. [Extension guide](extension/README.md) · [Development](extension/DEVELOPMENT.md) · [Marketplace registration and publishing](extension/PUBLISHING.md).
 
-![Code Map extension webview with synthetic data](docs/vscode-extension.png)
+![Code Map extension webview with synthetic data](docs/marketplace/overview.png)
 
-The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. The background worker reuses parsed source files during typing, with in-memory overlays for unsaved, existing sources. Graph relationships are rebuilt each pass; manual refreshes, configuration and file-set changes reset parser state. Runtime tracing and AI controls remain outside the extension. The CLI and browser app retain their existing features. See [local release checks and benchmark instructions](extension/README.md#local-release-verification).
+The screenshot shows the built webview with synthetic test data. Native editor integration is verified separately in the VS Code Extension Development Host. The background worker reuses parsed source files during typing, with in-memory overlays for unsaved, existing sources. Graph relationships are rebuilt each pass; manual refreshes, configuration and file-set changes reset parser state. Runtime tracing and AI controls remain outside the extension. The CLI and browser app retain their existing features. See [local release checks and benchmark instructions](extension/DEVELOPMENT.md#local-release-verification).
 
 ### Standalone browser demo
 

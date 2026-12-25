@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- Prepare the first Marketplace package under `deionchaudhary.code-map-live`.
+- Replace stale symbol panels when switching between files.
 - Exclude tracked bundles with .codemapignore and handle deep import graphs without recursive cycle detection.
 
 ## 0.2.0

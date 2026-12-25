@@ -8,5 +8,7 @@ dist/tests/**
 package-lock.json
 tsconfig.json
 PUBLISHING.md
+DEVELOPMENT.md
+**/.DS_Store
 **/*.map
 **/*.vsix

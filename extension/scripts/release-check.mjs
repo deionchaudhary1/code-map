@@ -43,6 +43,16 @@ async function checkPackage() {
   for (const required of ['extension/package.json', 'extension/dist/extension.cjs', 'extension/dist/analysisWorker.cjs', 'extension/dist/webview/graph.js', 'extension/dist/webview/graph.css', 'extension/node_modules/ts-morph/package.json', 'extension/node_modules/ignore/package.json']) {
     assert.ok(entries.includes(required), `VSIX missing ${required}`);
   }
+  assert.equal(manifest.publisher, 'deionchaudhary');
+  assert.equal(manifest.name, 'code-map-live');
+  assert.equal(manifest.license, 'MIT');
+  for (const asset of ['readme.md', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', manifest.icon]) {
+    assert.ok(entries.includes('extension/' + asset), `Missing Marketplace asset: ${asset}`);
+  }
+  const icon = zip.readFile('extension/' + manifest.icon);
+  assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.ok(icon.readUInt32BE(16) >= 128 && icon.readUInt32BE(16) === icon.readUInt32BE(20),
+    'Expected a square PNG of at least 128 pixels');
   for (const entry of entries) {
     assert.ok(!entry.split('/').includes('..') && !path.isAbsolute(entry), `Unsafe package path: ${entry}`);
     assert.ok(!/^extension\/(src|tests|scripts|plans|changes|\.vscode|\.git)\//.test(entry), `Development files packaged: ${entry}`);
@@ -54,7 +64,9 @@ async function checkPackage() {
   try {
     zip.extractAllTo(installed, true);
     const packedManifest = JSON.parse(fs.readFileSync(path.join(installed, 'extension/package.json'), 'utf8'));
-    assert.equal(packedManifest.version, manifest.version);
+    for (const key of ['name', 'version', 'publisher', 'displayName', 'icon', 'license']) {
+      assert.equal(packedManifest[key], manifest[key]);
+    }
     worker = new Worker(path.join(installed, 'extension/dist/analysisWorker.cjs'));
     const graph = await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(new Error('Packaged worker timed out')), 30000);
