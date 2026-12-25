@@ -1,0 +1,7 @@
+{
+  "forbid": [
+    { "name": "Keep analysis independent of serving", "from": "src/analyzer", "to": "src/server.ts" },
+    { "name": "Keep analysis independent of AI", "from": "src/analyzer", "to": "src/llm" },
+    { "name": "Keep production sources independent of tests", "from": "src", "to": "tests" }
+  ]
+}

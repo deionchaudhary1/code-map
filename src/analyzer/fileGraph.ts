@@ -251,7 +251,8 @@ function analyze(rootDir: string, options: AnalysisOptions, cache: AnalysisCache
 
     try {
       rawEdges.push(...collectEdgesForFile(sourceFile, filePath, walkedSet, resolveModule));
-    } catch {
+    } catch (error) {
+      if (options.strictImports) throw error;
       // if edge collection throws for this file, treat as no edges from it
     }
 

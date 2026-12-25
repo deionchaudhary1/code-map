@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Exclude tracked bundles with .codemapignore and handle deep import graphs without recursive cycle detection.
+
 ## 0.2.0
 
 - Inspect direct and transitive importers, trace a shortest path and jump to source.

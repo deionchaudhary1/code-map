@@ -32,23 +32,35 @@ export function tarjanSCC(nodeIds: string[], edges: GraphEdgeLike[]): string[][]
     if (edge.source === edge.target) selfEdgeNodes.add(edge.source);
   }
 
-  function strongConnect(v: string): void {
-    indices.set(v, index);
-    lowlink.set(v, index);
-    index += 1;
-    stack.push(v);
-    onStack.add(v);
+  // Keep DFS frames separate from Tarjan's component stack. Large workspaces
+  // can have import chains deeper than the JavaScript call stack.
+  const frames: { id: string; next: number }[] = [];
+  function enter(id: string) {
+    indices.set(id, index);
+    lowlink.set(id, index++);
+    stack.push(id);
+    onStack.add(id);
+    frames.push({ id, next: 0 });
+  }
 
-    for (const w of adjacency.get(v) ?? []) {
-      if (!indices.has(w)) {
-        strongConnect(w);
-        lowlink.set(v, Math.min(lowlink.get(v)!, lowlink.get(w)!));
-      } else if (onStack.has(w)) {
-        lowlink.set(v, Math.min(lowlink.get(v)!, indices.get(w)!));
+  for (const root of nodeIds) {
+    if (indices.has(root)) continue;
+    enter(root);
+    while (frames.length) {
+      const frame = frames[frames.length - 1];
+      const v = frame.id;
+      const neighbors = adjacency.get(v) ?? [];
+      if (frame.next < neighbors.length) {
+        const w = neighbors[frame.next++];
+        if (!indices.has(w)) enter(w);
+        else if (onStack.has(w)) lowlink.set(v, Math.min(lowlink.get(v)!, indices.get(w)!));
+        continue;
       }
-    }
 
-    if (lowlink.get(v) === indices.get(v)) {
+      frames.pop();
+      const parent = frames[frames.length - 1]?.id;
+      if (parent !== undefined) lowlink.set(parent, Math.min(lowlink.get(parent)!, lowlink.get(v)!));
+      if (lowlink.get(v) !== indices.get(v)) continue;
       const component: string[] = [];
       let w: string;
       do {
@@ -56,16 +68,8 @@ export function tarjanSCC(nodeIds: string[], edges: GraphEdgeLike[]): string[][]
         onStack.delete(w);
         component.push(w);
       } while (w !== v);
-
-      if (component.length >= 2 || (component.length === 1 && selfEdgeNodes.has(component[0]))) {
-        result.push(component);
-      }
+      if (component.length > 1 || selfEdgeNodes.has(v)) result.push(component);
     }
   }
-
-  for (const id of nodeIds) {
-    if (!indices.has(id)) strongConnect(id);
-  }
-
   return result;
 }

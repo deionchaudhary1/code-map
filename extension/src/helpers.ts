@@ -11,7 +11,7 @@ export function affectsGraph(root: string, file: string): boolean {
   const parts = relative.split(path.sep);
   if (parts.some((part) => SKIPPED_DIRECTORIES.has(part))) return false;
   const name = path.basename(relative);
-  return name === ".gitignore" || name.endsWith(".json") ||
+  return relative === ".codemapignore" || name === ".gitignore" || name.endsWith(".json") ||
     isSourceFile(name);
 }
 

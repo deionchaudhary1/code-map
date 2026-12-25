@@ -27,6 +27,8 @@ export interface WalkOptions {
    * runs on someone else's machine against an untrusted upload.
    */
   maxFiles?: number;
+  /** Reject directory and import extraction failures in CI. */
+  strictImports?: boolean;
 }
 
 /**
@@ -38,7 +40,12 @@ export function walkSourceFiles(rootDir: string, options: WalkOptions = {}): str
   const { maxFiles } = options;
   const rules: { base: string; matcher: Ignore }[] = [];
 
+  let exclusions: Ignore | undefined;
   function ignored(file: string, directory: boolean) {
+    if (exclusions) {
+      const name = path.relative(rootDir, file).split(path.sep).join("/");
+      if (exclusions.ignores(directory ? name + "/" : name)) return true;
+    }
     for (let i = rules.length - 1; i >= 0; i--) {
       const { base, matcher } = rules[i];
       const name = path.relative(base, file).split(path.sep).join("/");
@@ -54,11 +61,15 @@ export function walkSourceFiles(rootDir: string, options: WalkOptions = {}): str
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (error) {
+      if (options.strictImports) throw error;
       return;
     }
 
     // Skip symlinked ignore files, just as we skip symlinked sources.
+    if (dir === rootDir && entries.some(e => e.name === ".codemapignore" && e.isFile())) {
+      exclusions = ignoreFactory().add(fs.readFileSync(path.join(dir, ".codemapignore"), "utf8"));
+    }
     const local = entries.some(entry => entry.name === ".gitignore" && entry.isFile());
     if (local) {
       const matcher = ignoreFactory().add(fs.readFileSync(path.join(dir, ".gitignore"), "utf8"));

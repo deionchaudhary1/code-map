@@ -44,10 +44,10 @@ npm --prefix extension ci
 npm --prefix extension run package
 ```
 
-In the VS Code Extensions view, open **Views and More Actions** and choose **Install from VSIX…**. Select `extension/code-map-0.2.0.vsix`. If the `code` shell command is available, you can install from the repository root.
+In the VS Code Extensions view, open **Views and More Actions** and choose **Install from VSIX…**. Select `extension/code-map-0.3.0.vsix`. If the `code` shell command is available, you can install from the repository root.
 
 ```sh
-code --install-extension extension/code-map-0.2.0.vsix
+code --install-extension extension/code-map-0.3.0.vsix
 ```
 
 `code-map-local` is the placeholder publisher ID for local builds. See the [Marketplace publishing guide](https://github.com/deionchaudhary1/code-map/blob/main/extension/PUBLISHING.md) to register your own publisher and prepare a public release.
@@ -65,3 +65,8 @@ npm --prefix extension run test:integration
 The integration runner downloads VS Code 1.96.4 on first use and launches it with a temporary profile and a copy of the demo workspace. Set `CODE_MAP_VSCODE_EXECUTABLE` to use an existing VS Code executable, or `CODE_MAP_VSCODE_VERSION` to test a different version.
 
 For the optional browser checks, set `CHROMIUM_PATH` to a Chrome/Chromium executable and run `npm --prefix extension run test:webview` from the repository root. The checks use synthetic graph data, a temporary browser profile, and the webview content security policy. They exercise the actual bundled layout worker and canvas interactions without a local HTTP server. No browser download is performed by that command.
+
+
+### Exclude bundled files
+
+Place a `.codemapignore` at the selected workspace root. Use one Git-style pattern per line, for example `*.min.mjs` or `public/vendor/`. These exclusions apply to the CLI, CI architecture check and VS Code map. The extension refreshes on saved changes. Negations only override earlier rules in the same file. Exclusions cannot re-include Git-ignored files. Keep source files you want checked inside the map.

@@ -21,7 +21,7 @@ npm ci --prefix extension
 npm run package:extension
 ```
 
-Install `extension/code-map-0.2.0.vsix` through VS Code's **Extensions → … → Install from VSIX…**, then run **Open Code Map** from the Command Palette in a trusted project folder. VS Code Desktop 1.96 or later is required. [Extension setup and development](extension/README.md) · [Marketplace registration and publishing](extension/PUBLISHING.md).
+Install `extension/code-map-0.3.0.vsix` through VS Code's **Extensions → … → Install from VSIX…**, then run **Open Code Map** from the Command Palette in a trusted project folder. VS Code Desktop 1.96 or later is required. [Extension setup and development](extension/README.md) · [Marketplace registration and publishing](extension/PUBLISHING.md).
 
 ![Code Map extension webview with synthetic data](docs/vscode-extension.png)
 
@@ -294,3 +294,43 @@ plans/               project plans
 ## License
 
 MIT
+
+## Enforce import boundaries in CI
+
+Run `node dist/cli.js . --check architecture.json` after building. The [example policy](architecture.json) runs in this repository's GitHub Actions workflow. The check exits immediately without starting a server, opening a browser, invoking a model or executing project code.
+
+```json
+{
+  "noCycles": true,
+  "includeTypes": false,
+  "forbid": [
+    { "name": "Domain stays independent of UI", "from": "src/domain", "to": "src/ui" }
+  ]
+}
+```
+
+Use exact file or directory paths relative to the analyzed root, with forward slashes. Rules check direct resolved imports and re-exports. Directory names match whole segments. The rules file itself is relative to the shell working directory. Type-only imports count by default. Enabling `noCycles` reports groups of mutually reachable files. A group lists members alphabetically, without claiming that order is a path.
+
+Use `--json` for machine-readable findings. Exit codes are 0 for a pass, 1 for violations and 2 for invalid policies, unmatched paths, skipped files reported by the analyzer or an empty graph. This static check cannot detect unresolved dependencies, ignored sources, dynamic module names or imports omitted by the analyzer.
+
+### Refresh measurements on project snapshots
+
+Run `node scripts/benchmark-projects.mjs --omit-minified . ../other-project` after building. The script reads each local Git HEAD into an isolated temporary directory, retaining supported source files, package manifests, ignore files and conventional TypeScript/JavaScript configs. It skips symlinks. The optional flag drops files ending in .min.js, .min.mjs and .min.cjs before analysis. No dependencies are installed in the snapshots.
+
+| Project | Files | Import edges | Fresh median ms | Reused parser median ms |
+|---|---:|---:|---:|---:|
+| Code Map | 85 | 154 | 200.48 | 79.03 |
+| Moodboard | 11 | 8 | 73.28 | 7.13 |
+| TripSync | 16 | 21 | 119.87 | 38.96 |
+| Roomy | 28 | 34 | 93.69 | 19.03 |
+| Paper Reader | 25 | 23 | 96.46 | 19.21 |
+| Gather | 23 | 60 | 158.96 | 76.94 |
+
+[Raw samples and revisions](docs/benchmarks/without-bundles.json) include seven alternating-order pairs per project, with minified bundles omitted. A changing comment overlays the first file alphabetically after an initial parser warmup. All 42 graph pairs matched exactly. The measurements cover analysis only on one machine with uncontrolled background load, filesystem caches and garbage collection. They exclude VS Code startup, debounce and rendering. The 20,000-node chain and cycle tests exercise graph traversal separately.
+
+
+### Exclude bundled files
+
+Place a `.codemapignore` at the selected workspace root. Use one Git-style pattern per line, for example `*.min.mjs` or `public/vendor/`. These exclusions apply to the CLI, CI architecture check and VS Code map. The extension refreshes on saved changes. Negations only override earlier rules in the same file. Exclusions cannot re-include Git-ignored files. Keep source files you want checked inside the map.
+
+In the [full snapshot run](docs/benchmarks/projects.json), Paper Reader included a 1 MB minified PDF worker. Median analysis took 7,788 ms fresh and 6,800 ms with parser reuse. The separate run omitting that file measured 96 ms and 19 ms. Code Map still scans tracked bundles by default.

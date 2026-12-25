@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import open from "open";
 import { buildFileGraph } from "./analyzer/index.js";
+import { checkArchitecture, parsePolicy } from "./analyzer/architecture.js";
 import { startServer } from "./server.js";
 import { checkAvailability } from "./llm/ollama.js";
 import { runTrace } from "./trace/runner.js";
@@ -14,6 +15,8 @@ program
   .name("code-map")
   .description("Visualize a JS/TS codebase as an interactive dependency graph")
   .argument("[dir]", "project directory to analyze", ".")
+  .option("--check <rules>", "check architecture rules and exit without opening a server")
+  .option("--json", "print machine-readable --check results")
   .option("-p, --port <port>", "port for the local server", "4280")
   .option("-o, --out <file>", "also write the graph JSON to a file")
   .option("--no-open", "do not open the browser automatically")
@@ -25,6 +28,8 @@ program
     async (
       dir: string,
       opts: {
+        check?: string;
+        json?: boolean;
         port: string;
         out?: string;
         open: boolean;
@@ -34,11 +39,33 @@ program
         traceTimeout: string;
       },
     ) => {
-    const rootDir = path.resolve(dir);
-    if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
-      console.error(`error: not a directory: ${rootDir}`);
-      process.exit(1);
-    }
+      const rootDir = path.resolve(dir);
+      if (opts.check !== undefined) {
+        try {
+          if (opts.run || opts.out) throw Error("--check cannot be combined with --run or --out");
+          const policy = parsePolicy(JSON.parse(fs.readFileSync(opts.check, "utf8")));
+          const result = checkArchitecture(buildFileGraph(rootDir, { strictImports: true }), policy);
+          if (opts.json) console.log(JSON.stringify(result));
+          else {
+            for (const v of result.violations) {
+              console.log(`${v.source}:${v.line ?? 1}  ${v.rule} → ${v.target}`);
+            }
+            for (const group of result.cycles) console.log("Cycle group: " + group.join(", "));
+            console.log(`${result.files} files, ${result.imports} imports, ${result.violations.length} violations, ${result.cycles.length} cycle groups`);
+          }
+          process.exitCode = result.passed ? 0 : 1;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (opts.json) console.log(JSON.stringify({ passed: false, error: message }));
+          else console.error(message);
+          process.exitCode = 2;
+        }
+        return;
+      }
+      if (opts.json) throw Error("--json requires --check");
+      if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
+        throw Error(`not a directory: ${rootDir}`);
+      }
 
       console.log(`Analyzing ${rootDir} ...`);
       const started = Date.now();

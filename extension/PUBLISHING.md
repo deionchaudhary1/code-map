@@ -6,7 +6,7 @@ The extension manifest uses the local-only publisher ID `code-map-local` and the
 2. Replace `code-map-local` in `extension/package.json` with your publisher ID. Update the extension's `license` field and place the chosen license text in `extension/LICENSE`. The released extension ID will be `<publisher-id>.code-map`.
 
    Confirm the extension name and display name are available before publishing; the local package does not reserve them. If either needs changing, update the manifest before producing the public VSIX.
-3. Install the root, web, and extension dependencies as documented in [the extension README](README.md). Run `npm exec -- vsce package` from `extension/`. Install the resulting `code-map-0.2.0.vsix` in VS Code and try **Open Code Map** on a trusted workspace. If both local and release builds are installed, uninstall the `code-map-local.code-map` build before testing the release commands.
+3. Install the root, web, and extension dependencies as documented in [the extension README](README.md). Run `npm exec -- vsce package` from `extension/`. Install the resulting `code-map-0.3.0.vsix` in VS Code and try **Open Code Map** on a trusted workspace. If both local and release builds are installed, uninstall the `code-map-local.code-map` build before testing the release commands.
 4. Open your publisher in Marketplace management. Choose **New extension**, select **Visual Studio Code**, and upload the VSIX. For each later release, update the extension manifest version and changelog, build a fresh VSIX, and upload it to the existing listing. [Official publishing instructions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-an-extension)
 
 ## Automate future releases

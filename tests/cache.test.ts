@@ -99,3 +99,17 @@ test("nested ignore files scope overrides and invalidate cached file sets", (t) 
   fs.writeFileSync(path.join(root, "pkg/.gitignore"), "sub/\n");
   assert.deepEqual(ids(), ["pkg/build-me.ts"]);
 });
+
+test("workspace exclusions update cached maps without overriding git exclusions", t => {
+  const root = fixture(t, {
+    "src/app.ts": "", "lib/tool.min.mjs": "", "lib/keep.min.mjs": "",
+    "lib/debug.ts": "", "lib/.gitignore": "debug.ts\n",
+    ".codemapignore": "*.min.mjs\n!lib/keep.min.mjs\n!lib/debug.ts\n"
+  });
+  const analyzer = createFileGraphAnalyzer(root);
+  assert.deepEqual(analyzer.analyze().nodes.map(n => n.id).sort(), ["lib/keep.min.mjs","src/app.ts"]);
+  fs.writeFileSync(path.join(root, ".codemapignore"), "src/\n");
+  const graph = analyzer.analyze();
+  assert.deepEqual(graph, buildFileGraph(root));
+  assert.deepEqual(graph.nodes.map(n => n.id).sort(), ["lib/keep.min.mjs","lib/tool.min.mjs"]);
+});

@@ -19,7 +19,7 @@ test("validates webview messages without accepting commands, arbitrary payloads 
 
 test("refresh filters include source/config changes and exclude generated files and siblings", () => {
   const root = path.resolve("workspace");
-  for (const file of ["src/main.ts", "app.jsx", "tsconfig.json", "config/base.json", ".gitignore"]) assert.equal(affectsGraph(root, path.join(root, file)), true, file);
+  for (const file of ["src/main.ts", "app.jsx", "tsconfig.json", "config/base.json", ".gitignore", ".codemapignore"]) assert.equal(affectsGraph(root, path.join(root, file)), true, file);
   for (const file of ["node_modules/pkg/a.ts", "dist/a.js", ".git/config.json", "build/a.js", "coverage/a.js", "types.d.ts", "photo.png"]) assert.equal(affectsGraph(root, path.join(root, file)), false, file);
   assert.equal(affectsGraph(root, `${root}-other/main.ts`), false);
 });
