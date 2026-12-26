@@ -295,6 +295,19 @@ plans/               project plans
 
 MIT
 
+## Find tests affected by a change
+
+Run from the repository root after building. Put the project directory before the list of changed source files.
+
+```sh
+node dist/cli.js . --impact src/analyzer/scc.ts src/analyzer/architecture.ts
+node dist/cli.js . --impact src/analyzer/scc.ts --no-types --json
+```
+
+One traversal finds importers of any changed file, including re-exports. Each dependent appears once with its shortest distance, next file toward a change (`via`) and import line when known. The JSON `tests` list includes changed files and dependents named `*.test.*`, `*.spec.*`, `test.*`, `spec.*` or under `__tests__`. Type-only edges count by default.
+
+Treat these as candidates for review. Dynamic loading, unresolved imports, configuration and HTTP calls can hide additional dependencies. No tests are run. Missing, deleted, ignored or unsupported inputs give exit code 2 instead of an empty success. Use project-relative paths with forward slashes.
+
 ## Enforce import boundaries in CI
 
 Run `node dist/cli.js . --check architecture.json` after building. The [example policy](architecture.json) runs in this repository's GitHub Actions workflow. The check exits immediately without starting a server, opening a browser, invoking a model or executing project code.

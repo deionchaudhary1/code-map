@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import open from "open";
 import { buildFileGraph } from "./analyzer/index.js";
+import { impactReport } from "./analyzer/impact.js";
 import { checkArchitecture, parsePolicy } from "./analyzer/architecture.js";
 import { startServer } from "./server.js";
 import { checkAvailability } from "./llm/ollama.js";
@@ -16,7 +17,9 @@ program
   .description("Visualize a JS/TS codebase as an interactive dependency graph")
   .argument("[dir]", "project directory to analyze", ".")
   .option("--check <rules>", "check architecture rules and exit without opening a server")
-  .option("--json", "print machine-readable --check results")
+  .option("--impact <files...>", "trace importers and candidate tests for project-relative paths")
+  .option("--no-types", "omit type-only imports from --impact")
+  .option("--json", "print machine-readable --check or --impact results")
   .option("-p, --port <port>", "port for the local server", "4280")
   .option("-o, --out <file>", "also write the graph JSON to a file")
   .option("--no-open", "do not open the browser automatically")
@@ -29,6 +32,8 @@ program
       dir: string,
       opts: {
         check?: string;
+        impact?: string[];
+        types: boolean;
         json?: boolean;
         port: string;
         out?: string;
@@ -40,9 +45,23 @@ program
       },
     ) => {
       const rootDir = path.resolve(dir);
-      if (opts.check !== undefined) {
+      if (opts.check !== undefined || opts.impact || !opts.types) {
         try {
-          if (opts.run || opts.out) throw Error("--check cannot be combined with --run or --out");
+          if (opts.run !== undefined || opts.out !== undefined) throw Error("Analysis modes cannot use --run or --out");
+          if (opts.impact) {
+            if (opts.check !== undefined) throw Error("Choose --impact or --check");
+            const report = impactReport(buildFileGraph(rootDir, { strictImports: true }), opts.impact, opts.types);
+            if (opts.json) console.log(JSON.stringify(report));
+            else {
+              for (const row of report.dependents) {
+                console.log(`${row.file}:${row.line ?? 1}  → ${row.via}  (depth ${row.depth})`);
+              }
+              console.log(`${report.changed.length} changed, ${report.dependents.length} dependents, ${report.tests.length} candidate tests`);
+              for (const file of report.tests) console.log("  " + file);
+            }
+            return;
+          }
+          if (!opts.types || opts.check === undefined) throw Error("--no-types requires --impact");
           const policy = parsePolicy(JSON.parse(fs.readFileSync(opts.check, "utf8")));
           const result = checkArchitecture(buildFileGraph(rootDir, { strictImports: true }), policy);
           if (opts.json) console.log(JSON.stringify(result));
@@ -62,7 +81,7 @@ program
         }
         return;
       }
-      if (opts.json) throw Error("--json requires --check");
+      if (opts.json) throw Error("--json requires --check or --impact");
       if (!fs.existsSync(rootDir) || !fs.statSync(rootDir).isDirectory()) {
         throw Error(`not a directory: ${rootDir}`);
       }
